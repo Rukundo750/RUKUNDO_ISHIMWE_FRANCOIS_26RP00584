@@ -28,6 +28,20 @@ PIPELINES = {
     "chuk": joblib.load(MODELS / "chuk_kmeans.joblib"),
 }
 
+ISOKO_PCA = joblib.load(MODELS / "isoko_pca.joblib")
+
+# Label, unit, min, max, step for each Isoko input field
+ISOKO_FIELDS = {
+    "Age": ("Age", "years", 16, 100, 1),
+    "MonthlyIncome_RWF": ("Monthly income", "RWF", 0, None, 1000),
+    "VisitsPerMonth": ("Visits per month", "visits", 0, 31, 1),
+    "AvgBasket_RWF": ("Average basket", "RWF per visit", 0, None, 100),
+    "MoMoPayment_Percent": ("Paid with MoMo", "% of payments", 0, 100, 1),
+    "Distance_km": ("Distance from store", "km", 0, None, 0.1),
+    "Membership_Months": ("Membership length", "months", 0, None, 1),
+}
+SEGMENT_COLOURS = ["#d64545", "#0b5cad", "#2f9e44"]
+
 TITLES = {
     "isoko": "Isoko Supermarket customer segments",
     "chuk": "CHUK synthetic outpatient encounter groups",
@@ -51,6 +65,11 @@ def predict(model, records):
                     row[f] = float(value)
                 except (TypeError, ValueError):
                     raise ValueError(f"'{f}' must be a number, got {value!r}")
+                if model == "isoko":
+                    label, _, lo, hi, _ = ISOKO_FIELDS[f]
+                    if row[f] < lo or (hi is not None and row[f] > hi):
+                        limit = f"between {lo} and {hi}" if hi is not None else f"at least {lo}"
+                        raise ValueError(f"{label} must be {limit}, got {value}")
         rows.append(row)
     X = pd.DataFrame(rows, columns=features, dtype=float)
     labels = PIPELINES[model].predict(X)
@@ -58,7 +77,32 @@ def predict(model, records):
     for label in labels:
         info = meta["clusters"][str(int(label))]
         out.append({"cluster": int(label), "segment": info["name"], "action": info["action"]})
+    if model == "isoko":
+        coords = ISOKO_PCA.transform(PIPELINES["isoko"][:-1].transform(X))
+        for item, (x, y), row in zip(out, coords, rows):
+            item["pca"] = [round(float(x), 3), round(float(y), 3)]
+            item["inputs"] = row
     return out
+
+
+def pca_plot(meta, result, width=560, height=340, pad=30):
+    """Scale the training points (and the new customer) to SVG coordinates."""
+    pts = meta["pca"]["points"]
+    xs = [p[0] for p in pts] + ([result["pca"][0]] if result else [])
+    ys = [p[1] for p in pts] + ([result["pca"][1]] if result else [])
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+
+    def sx(x):
+        return round(pad + (x - x0) / (x1 - x0) * (width - 2 * pad), 1)
+
+    def sy(y):
+        return round(height - pad - (y - y0) / (y1 - y0) * (height - 2 * pad), 1)
+
+    plot = {"width": width, "height": height,
+            "points": [(sx(x), sy(y), c) for x, y, c in pts], "customer": None}
+    if result:
+        plot["customer"] = (sx(result["pca"][0]), sy(result["pca"][1]))
+    return plot
 
 
 @app.get("/")
@@ -78,6 +122,11 @@ def model_page(model):
             result = predict(model, [request.form])[0]
         except ValueError as exc:
             error = str(exc)
+    if model == "isoko":
+        return render_template("isoko.html", title=TITLES[model], meta=meta, values=values,
+                               result=result, error=error, fields=ISOKO_FIELDS,
+                               plot=pca_plot(meta, result),
+                               colours=SEGMENT_COLOURS)
     return render_template("model.html", model=model, title=TITLES[model], meta=meta,
                            values=values, result=result, error=error)
 
@@ -96,6 +145,8 @@ def api_predict(model):
         results = predict(model, records)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
+    for item in results:
+        item.pop("inputs", None)
     return jsonify(results if isinstance(payload, list) else results[0])
 
 
