@@ -32,7 +32,19 @@
     .logo:hover { text-decoration: none; }
     .logo-mark { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
                  background: linear-gradient(135deg, #6366f1, #06b6d4); font-size: .9rem; }
+    .author { display: flex; align-items: center; gap: .5rem; font-size: .88rem; color: #e0e7ff;
+              background: rgba(165,180,252,.12); border: 1px solid rgba(165,180,252,.25);
+              padding: .4rem .85rem; border-radius: 999px; white-space: nowrap; }
+    .author strong { color: #fff; font-weight: 600; }
+    .author .sep { color: #818cf8; }
     .nav { display: flex; gap: .25rem; margin-left: auto; }
+    @media (max-width: 760px) {
+      .topbar .inner { flex-wrap: wrap; gap: .6rem 1rem; }
+      .author { order: 3; width: 100%; justify-content: center; white-space: normal; flex-wrap: wrap; text-align: center; }
+      .author .sep { display: none; }
+      .nav a { padding: .4rem .6rem; font-size: .88rem; }
+    }
+    @media (max-width: 420px) { .logo-text { display: none; } }
     .nav a { color: #cbd5e1; padding: .45rem .85rem; border-radius: 8px; font-size: .92rem; font-weight: 500; }
     .nav a:hover, .nav a.active { background: rgba(255,255,255,.1); color: #fff; text-decoration: none; }
 
@@ -132,7 +144,8 @@
 <body>
   <header class="topbar">
     <div class="inner">
-      <a class="logo" href="/"><span class="logo-mark">RI</span> Segmentation Studio</a>
+      <a class="logo" href="/"><span class="logo-mark">RI</span> <span class="logo-text">Segmentation Studio</span></a>
+      <div class="author"><strong>RUKUNDO ISHIMWE Francois</strong><span class="sep">·</span>Reg. No. 26RP00584</div>
       <nav class="nav">
         <a href="/" class="{{ 'active' if request.path == '/' }}">Home</a>
         <a href="/isoko" class="{{ 'active' if request.path == '/isoko' }}">Isoko</a>
