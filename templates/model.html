@@ -1,39 +1,58 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
+{% block hero %}
+<section class="hero">
+  <div class="inner">
+    <span class="eyebrow">Question 2 · CHUK (synthetic data)</span>
+    <h1>{{ title }}</h1>
+    <p>Enter an outpatient encounter to find its operational group. For planning only: a cluster never decides diagnosis, urgency or treatment priority.</p>
+    <div class="stats">
+      <div class="stat"><b>{{ meta.rows }}</b><span>encounters</span></div>
+      <div class="stat"><b>{{ meta.clusters|length }}</b><span>groups</span></div>
+      <div class="stat"><b>{{ meta.silhouette }}</b><span>silhouette score</span></div>
+      <div class="stat"><b>{{ meta.davies_bouldin }}</b><span>Davies-Bouldin</span></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
 {% block content %}
-<p><a href="/">&larr; All models</a></p>
-<h1>{{ title }}</h1>
-{% if model == "chuk" %}
-<p class="note">Synthetic data for operational planning only. Never use a cluster to decide diagnosis, urgency or treatment priority.</p>
-{% endif %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><span class="step">1</span><h2>Encounter details</h2></div>
+    <form class="fields" method="post" action="/{{ model }}#result">
+      {% for f in meta.features %}
+      <div class="field">
+        <label for="{{ f }}">{{ f.replace("_", " ") }}</label>
+        <div class="input-wrap"><input id="{{ f }}" type="number" step="any" name="{{ f }}" value="{{ values[f] }}"></div>
+      </div>
+      {% endfor %}
+      <button class="btn" type="submit">Find group</button>
+    </form>
+  </div>
 
-<div class="card">
-  <form method="post">
-    {% for f in meta.features %}
-    <label>{{ f.replace("_", " ") }}
-      <input type="number" step="any" name="{{ f }}" value="{{ values[f] }}">
-    </label>
-    {% endfor %}
-    <button type="submit">Find segment</button>
-  </form>
+  <div class="card" id="result">
+    <div class="card-head"><span class="step">2</span><h2>Result</h2></div>
+    {% if error %}<div class="alert alert-error"><strong>Please check the input.</strong> {{ error }}</div>{% endif %}
+    {% if result %}
+    <div class="result-hero" style="background:linear-gradient(135deg, var(--brand), #6366f1)">
+      <div class="label">Cluster {{ result.cluster }}</div>
+      <h3>{{ result.segment }}</h3>
+      <p><strong>Suggested action:</strong> {{ result.action }}</p>
+    </div>
+    {% elif not error %}
+    <div class="empty"><div><div class="icon">&#128269;</div>
+      <p>Fill in the encounter details and press <strong>Find group</strong>.</p></div></div>
+    {% endif %}
+    <div class="warning">Synthetic data for operational planning only. Never use a cluster to decide diagnosis, urgency or treatment priority.</div>
+  </div>
 </div>
 
-{% if error %}
-<div class="card error">{{ error }}</div>
-{% endif %}
-{% if result %}
-<div class="card result">
-  <h2>Cluster {{ result.cluster }}: {{ result.segment }}</h2>
-  <p><strong>Suggested action:</strong> {{ result.action }}</p>
-</div>
-{% endif %}
-
-<div class="card">
-  <h2>Segment profiles (training means)</h2>
+<h2 class="section-title">Group profiles (training means)</h2>
+<div class="card table-wrap">
   <table>
-    <tr><th>Feature</th>{% for c, info in meta.clusters.items() %}<th>Cluster {{ c }}<br><span class="note">{{ info.name }} ({{ info.size }})</span></th>{% endfor %}</tr>
+    <tr><th>Feature</th>{% for c, info in meta.clusters.items() %}<th>Cluster {{ c }}<br><span style="text-transform:none;letter-spacing:0">{{ info.name }} ({{ info.size }})</span></th>{% endfor %}</tr>
     {% for f in meta.features %}
-    <tr><td>{{ f }}</td>{% for c, info in meta.clusters.items() %}<td>{{ "{:,.1f}".format(info.profile[f]) }}</td>{% endfor %}</tr>
+    <tr><td>{{ f.replace("_", " ") }}</td>{% for c, info in meta.clusters.items() %}<td>{{ "{:,.1f}".format(info.profile[f]) }}</td>{% endfor %}</tr>
     {% endfor %}
   </table>
 </div>

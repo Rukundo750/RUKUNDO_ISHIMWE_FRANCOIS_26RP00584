@@ -40,7 +40,7 @@ ISOKO_FIELDS = {
     "Distance_km": ("Distance from store", "km", 0, None, 0.1),
     "Membership_Months": ("Membership length", "months", 0, None, 1),
 }
-SEGMENT_COLOURS = ["#d64545", "#0b5cad", "#2f9e44"]
+SEGMENT_COLOURS = ["#e11d48", "#4f46e5", "#059669"]
 
 TITLES = {
     "isoko": "Isoko Supermarket customer segments",

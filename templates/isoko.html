@@ -1,129 +1,159 @@
 {% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}Isoko Supermarket Segmentation{% endblock %}
+{% block hero %}
+<section class="hero">
+  <div class="inner">
+    <span class="eyebrow">Question 1 · Isoko Supermarket</span>
+    <h1>Customer Segmentation</h1>
+    <p>Enter a customer's shopping profile to find their segment and the recommended marketing action.
+       The model is a K-Means pipeline (median imputation &rarr; standard scaling &rarr; K-Means, k = 3).</p>
+    <div class="stats">
+      <div class="stat"><b>{{ meta.rows }}</b><span>customers after cleaning</span></div>
+      <div class="stat"><b>{{ meta.clusters|length }}</b><span>customer segments</span></div>
+      <div class="stat"><b>{{ meta.silhouette }}</b><span>silhouette score</span></div>
+      <div class="stat"><b>{{ meta.hierarchical.ari_vs_kmeans }}</b><span>agreement with hierarchical (ARI)</span></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
 {% block content %}
-<p><a href="/">&larr; All models</a></p>
-<h1>Isoko Supermarket – Customer Segmentation</h1>
-<p>Enter a customer's details to find which of the three customer segments they belong to and the recommended marketing action.
-The model is a K-Means pipeline (median imputation &rarr; standard scaling &rarr; K-Means, k = 3) trained on {{ meta.rows }} cleaned customer records.</p>
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><span class="step">1</span><h2>Customer details</h2></div>
+    <form class="fields" method="post" action="/isoko#result">
+      {% for f in meta.features %}
+      {% set label, unit, lo, hi, step = fields[f] %}
+      <div class="field">
+        <label for="{{ f }}">{{ label }}</label>
+        <div class="input-wrap">
+          <input id="{{ f }}" type="number" name="{{ f }}" value="{{ values[f] }}" step="{{ step }}" min="{{ lo }}"{% if hi is not none %} max="{{ hi }}"{% endif %} required>
+          <span class="unit">{{ unit }}</span>
+        </div>
+      </div>
+      {% endfor %}
+      <button class="btn" type="submit">Find segment</button>
+    </form>
+    <p class="muted small" style="margin:.9rem 0 0">The form starts with the median customer's values.</p>
+  </div>
 
-<div class="card">
-  <h2>1. Customer details</h2>
-  <form method="post">
-    {% for f in meta.features %}
-    {% set label, unit, lo, hi, step = fields[f] %}
-    <label>{{ label }} <span class="note">({{ unit }})</span>
-      <input type="number" name="{{ f }}" value="{{ values[f] }}" step="{{ step }}" min="{{ lo }}"{% if hi is not none %} max="{{ hi }}"{% endif %} required>
-    </label>
-    {% endfor %}
-    <button type="submit">Find segment</button>
-  </form>
-  <p class="note">Form fields start at the median customer. Leave a value out in the API and the training median is used.</p>
+  <div class="card" id="result">
+    <div class="card-head"><span class="step">2</span><h2>Result</h2></div>
+    {% if error %}
+    <div class="alert alert-error"><strong>Please check the input.</strong> {{ error }}</div>
+    {% endif %}
+    {% if result %}
+    {% set seg = meta.clusters[result.cluster|string] %}
+    <div class="result-hero" style="background:linear-gradient(135deg, {{ colours[result.cluster] }}, {{ colours[result.cluster] }}cc)">
+      <div class="label">This customer belongs to</div>
+      <h3>{{ result.segment }}</h3>
+      <p><strong>Recommended action:</strong> {{ result.action }}</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Feature</th><th>Customer</th><th>Segment avg</th><th>Median</th></tr>
+        {% for f in meta.features %}
+        <tr><td>{{ fields[f][0] }}</td>
+          <td><strong>{{ "{:,.1f}".format(result.inputs[f]) if result.inputs[f] is not none else "–" }}</strong></td>
+          <td>{{ "{:,.1f}".format(seg.profile[f]) }}</td>
+          <td>{{ "{:,.1f}".format(meta.defaults[f]) }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% elif not error %}
+    <div class="empty">
+      <div><div class="icon">&#128269;</div>
+      <p>Fill in the customer details and press <strong>Find segment</strong>.<br>The segment and recommended action will appear here.</p></div>
+    </div>
+    {% endif %}
+  </div>
 </div>
 
-{% if error %}
-<div class="card error"><strong>Please check the input:</strong> {{ error }}</div>
-{% endif %}
-
-{% if result %}
-{% set seg = meta.clusters[result.cluster|string] %}
-<div class="card result" style="border-left: 6px solid {{ colours[result.cluster] }}">
-  <p class="note">2. Result</p>
-  <h2 style="margin-top:0">{{ result.segment }}</h2>
-  <p><strong>Recommended action:</strong> {{ result.action }}</p>
-  <table>
-    <tr><th>Feature</th><th>This customer</th><th>Segment average</th><th>All customers (median)</th></tr>
-    {% for f in meta.features %}
-    <tr><td>{{ fields[f][0] }}</td>
-      <td><strong>{{ "{:,.1f}".format(result.inputs[f]) if result.inputs[f] is not none else "median" }}</strong></td>
-      <td>{{ "{:,.1f}".format(seg.profile[f]) }}</td>
-      <td>{{ "{:,.1f}".format(meta.defaults[f]) }}</td></tr>
-    {% endfor %}
-  </table>
-</div>
-{% endif %}
-
+<h2 class="section-title">Customer map</h2>
 <div class="card">
-  <h2>{% if result %}3. Where this customer sits{% else %}Customer map{% endif %}</h2>
-  <p class="note">Every dot is a training customer, projected onto the first two principal components ({{ "%.0f"|format((meta.pca.explained[0] + meta.pca.explained[1]) * 100) }}% of the variance).
-  PC1 = loyal, frequent, cash shopper. PC2 = affluent, big-basket, far-away shopper.{% if result %} The star is the customer you entered.{% endif %}</p>
-  <svg viewBox="0 0 {{ plot.width }} {{ plot.height }}" style="width:100%;height:auto;background:#fafbfc;border-radius:6px" role="img" aria-label="PCA map of customer segments">
-    <line x1="30" y1="{{ plot.height - 30 }}" x2="{{ plot.width - 30 }}" y2="{{ plot.height - 30 }}" stroke="#bcccdc"/>
-    <line x1="30" y1="30" x2="30" y2="{{ plot.height - 30 }}" stroke="#bcccdc"/>
-    <text x="{{ plot.width / 2 }}" y="{{ plot.height - 8 }}" font-size="11" text-anchor="middle" fill="#52606d">PC1 &rarr;</text>
-    <text x="12" y="{{ plot.height / 2 }}" font-size="11" text-anchor="middle" fill="#52606d" transform="rotate(-90 12 {{ plot.height / 2 }})">PC2 &rarr;</text>
-    {% for x, y, c in plot.points %}<circle cx="{{ x }}" cy="{{ y }}" r="3.5" fill="{{ colours[c] }}" fill-opacity=".55"/>{% endfor %}
+  <p class="muted small">Each dot is a training customer, placed on the first two principal components
+  ({{ "%.0f"|format((meta.pca.explained[0] + meta.pca.explained[1]) * 100) }}% of the variance).
+  PC1 = loyal, frequent, cash shopper; PC2 = affluent, big-basket, far-away shopper.{% if result %} <strong>The star is the customer you entered.</strong>{% endif %}</p>
+  <svg viewBox="0 0 {{ plot.width }} {{ plot.height }}" style="width:100%;height:auto;background:#f9fafb;border-radius:12px" role="img" aria-label="PCA map of customer segments">
+    <line x1="30" y1="{{ plot.height - 30 }}" x2="{{ plot.width - 30 }}" y2="{{ plot.height - 30 }}" stroke="#d0d5dd"/>
+    <line x1="30" y1="30" x2="30" y2="{{ plot.height - 30 }}" stroke="#d0d5dd"/>
+    <text x="{{ plot.width / 2 }}" y="{{ plot.height - 8 }}" font-size="11" text-anchor="middle" fill="#667085">PC1 &rarr;</text>
+    <text x="12" y="{{ plot.height / 2 }}" font-size="11" text-anchor="middle" fill="#667085" transform="rotate(-90 12 {{ plot.height / 2 }})">PC2 &rarr;</text>
+    {% for x, y, c in plot.points %}<circle cx="{{ x }}" cy="{{ y }}" r="3.6" fill="{{ colours[c] }}" fill-opacity=".6"/>{% endfor %}
     {% if plot.customer %}
-    <text x="{{ plot.customer[0] }}" y="{{ plot.customer[1] + 7 }}" font-size="22" text-anchor="middle" fill="#111" stroke="white" stroke-width="1">&#9733;</text>
+    <circle cx="{{ plot.customer[0] }}" cy="{{ plot.customer[1] }}" r="13" fill="#facc15" fill-opacity=".35"/>
+    <text x="{{ plot.customer[0] }}" y="{{ plot.customer[1] + 7 }}" font-size="22" text-anchor="middle" fill="#101828" stroke="#fff" stroke-width="1">&#9733;</text>
     {% endif %}
   </svg>
-  <p class="note">
-    {% for c, info in meta.clusters.items() %}<span style="color:{{ colours[c|int] }}">&#9679;</span> {{ info.name }} &nbsp; {% endfor %}
-  </p>
+  <div class="legend">
+    {% for c, info in meta.clusters.items() %}<span><span class="dot" style="background:{{ colours[c|int] }}"></span>{{ info.name }}</span>{% endfor %}
+  </div>
 </div>
 
-<h2>The three customer segments</h2>
-{% for c, info in meta.clusters.items() %}
-<div class="card" style="border-left: 6px solid {{ colours[c|int] }}">
-  <h3 style="margin:.2rem 0">{{ info.name }}</h3>
-  <p class="note">{{ info.size }} customers ({{ "%.0f"|format(info.size / meta.rows * 100) }}% of the training data)</p>
-  <p>Age {{ "%.0f"|format(info.profile.Age) }} yrs ·
-     income {{ "{:,.0f}".format(info.profile.MonthlyIncome_RWF) }} RWF ·
-     {{ "%.1f"|format(info.profile.VisitsPerMonth) }} visits/month ·
-     basket {{ "{:,.0f}".format(info.profile.AvgBasket_RWF) }} RWF ·
-     MoMo {{ "%.0f"|format(info.profile.MoMoPayment_Percent) }}% ·
-     {{ "%.1f"|format(info.profile.Distance_km) }} km away ·
-     member {{ "%.0f"|format(info.profile.Membership_Months) }} months</p>
-  <p><strong>Action:</strong> {{ info.action }}</p>
-</div>
-{% endfor %}
-
-<div class="card">
-  <h2>How the model was built</h2>
-  <h3>Data cleaning</h3>
-  <ul>
-    <li>{{ meta.cleaning.raw_rows }} raw rows; <strong>{{ meta.cleaning.duplicates_removed }} exact duplicate rows removed</strong>, leaving {{ meta.rows }} customers.</li>
-    <li>Missing values filled with the column median:
-      {% for f, n in meta.cleaning.missing_filled.items() %}{{ fields[f][0] }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}.</li>
-    <li>Outliers in income, visits and basket kept: they are valid values and form the high-income segment.</li>
-    <li>Features standardised (mean 0, std 1) so that income does not dominate the distances. CustomerID, Gender and District are not used as features.</li>
-  </ul>
-
-  <h3>Choosing the number of clusters</h3>
-  <table>
-    <tr><th>k</th><th>Inertia (elbow)</th><th>Silhouette &uarr;</th><th>Davies-Bouldin &darr;</th></tr>
-    {% for row in meta.k_selection %}
-    <tr{% if row.k == 3 %} style="background:#e8f4fd;font-weight:600"{% endif %}><td>{{ row.k }}</td><td>{{ "{:,.1f}".format(row.inertia) }}</td><td>{{ row.silhouette }}</td><td>{{ row.davies_bouldin }}</td></tr>
-    {% endfor %}
-  </table>
-  <p class="note">k = 3 has the best silhouette and Davies-Bouldin scores, and the elbow and the dendrogram agree.</p>
-
-  <h3>K-Means compared with hierarchical clustering (Ward)</h3>
-  <table>
-    <tr><th>Measure</th><th>K-Means</th><th>Hierarchical</th></tr>
-    <tr><td>Silhouette (higher is better)</td><td>{{ meta.silhouette }}</td><td>{{ meta.hierarchical.silhouette }}</td></tr>
-    <tr><td>Davies-Bouldin (lower is better)</td><td>{{ meta.davies_bouldin }}</td><td>{{ meta.hierarchical.davies_bouldin }}</td></tr>
-  </table>
-  <p>Adjusted Rand Index between the two methods: <strong>{{ meta.hierarchical.ari_vs_kmeans }}</strong>, so they find almost the same three groups.
-  K-Means is deployed because it can assign <em>new</em> customers to a segment.</p>
-
-  <h3>PCA</h3>
-  <p>{{ meta.pca.n_for_80 }} principal components explain at least 80% of the variance
-  (PC1 {{ "%.1f"|format(meta.pca.explained[0] * 100) }}%, PC2 {{ "%.1f"|format(meta.pca.explained[1] * 100) }}%).</p>
-
-  <h3>Limitations</h3>
-  <ul>
-    <li>Simulated training data: check the segments on real Isoko sales data before acting.</li>
-    <li>Clusters show similarity, not causation. Test promotions before rolling them out.</li>
-    <li>Customers near a segment border can switch segment with small changes in their data.</li>
-    <li>Only 7 numeric features were used; retrain the model regularly as customers change.</li>
-  </ul>
+<h2 class="section-title">The three customer segments</h2>
+<div class="grid grid-3">
+  {% for c, info in meta.clusters.items() %}
+  <div class="card segment" style="--c:{{ colours[c|int] }}">
+    <span class="pill">{{ info.size }} customers · {{ "%.0f"|format(info.size / meta.rows * 100) }}%</span>
+    <h3 style="margin-top:.7rem">{{ info.name }}</h3>
+    <div class="kv">
+      <div><span>Age</span><b>{{ "%.0f"|format(info.profile.Age) }} yrs</b></div>
+      <div><span>Income</span><b>{{ "{:,.0f}".format(info.profile.MonthlyIncome_RWF) }}</b></div>
+      <div><span>Visits / month</span><b>{{ "%.1f"|format(info.profile.VisitsPerMonth) }}</b></div>
+      <div><span>Basket (RWF)</span><b>{{ "{:,.0f}".format(info.profile.AvgBasket_RWF) }}</b></div>
+      <div><span>MoMo use</span><b>{{ "%.0f"|format(info.profile.MoMoPayment_Percent) }}%</b></div>
+      <div><span>Distance</span><b>{{ "%.1f"|format(info.profile.Distance_km) }} km</b></div>
+      <div><span>Membership</span><b>{{ "%.0f"|format(info.profile.Membership_Months) }} months</b></div>
+    </div>
+    <p class="action"><strong>Action:</strong> {{ info.action }}</p>
+  </div>
+  {% endfor %}
 </div>
 
-<div class="card">
-  <h2>JSON API</h2>
-  <pre>POST /api/predict/isoko
-{"Age": 30, "MonthlyIncome_RWF": 250000, "VisitsPerMonth": 5,
- "AvgBasket_RWF": 11000, "MoMoPayment_Percent": 70,
- "Distance_km": 3, "Membership_Months": 18}</pre>
+<h2 class="section-title">How the model was built</h2>
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Data cleaning</h3>
+    <ul class="clean">
+      <li>{{ meta.cleaning.raw_rows }} raw rows. <strong>{{ meta.cleaning.duplicates_removed }} exact duplicates removed</strong>, leaving {{ meta.rows }} customers.</li>
+      <li>Missing values filled with the median:
+        {% for f, n in meta.cleaning.missing_filled.items() %}{{ fields[f][0] }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}.</li>
+      <li>Outliers in income, visits and basket kept: they are valid and form the high-income segment.</li>
+      <li>Features standardised so income does not dominate distances. CustomerID, Gender and District are not used as features.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Choosing the number of clusters</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>k</th><th>Inertia</th><th>Silhouette &uarr;</th><th>Davies-Bouldin &darr;</th></tr>
+        {% for row in meta.k_selection %}
+        <tr{% if row.k == 3 %} class="highlight"{% endif %}><td>{{ row.k }}{% if row.k == 3 %} ✓{% endif %}</td><td>{{ "{:,.1f}".format(row.inertia) }}</td><td>{{ row.silhouette }}</td><td>{{ row.davies_bouldin }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <p class="muted small" style="margin:.6rem 0 0">k = 3 has the best silhouette and Davies-Bouldin scores.</p>
+  </div>
+  <div class="card">
+    <h3>K-Means vs hierarchical clustering (Ward)</h3>
+    <table>
+      <tr><th>Measure</th><th>K-Means</th><th>Hierarchical</th></tr>
+      <tr><td>Silhouette (higher is better)</td><td>{{ meta.silhouette }}</td><td>{{ meta.hierarchical.silhouette }}</td></tr>
+      <tr><td>Davies-Bouldin (lower is better)</td><td>{{ meta.davies_bouldin }}</td><td>{{ meta.hierarchical.davies_bouldin }}</td></tr>
+      <tr><td>Adjusted Rand Index</td><td colspan="2" style="text-align:center"><strong>{{ meta.hierarchical.ari_vs_kmeans }}</strong></td></tr>
+    </table>
+    <p class="muted small" style="margin:.6rem 0 0">Both methods find almost the same groups. K-Means is deployed because it can assign <em>new</em> customers.</p>
+  </div>
+  <div class="card">
+    <h3>PCA</h3>
+    <p class="small">{{ meta.pca.n_for_80 }} principal components explain at least 80% of the variance
+      (PC1 {{ "%.1f"|format(meta.pca.explained[0] * 100) }}%, PC2 {{ "%.1f"|format(meta.pca.explained[1] * 100) }}%).</p>
+    <h3 style="margin-top:1rem">Limitations</h3>
+    <ul class="clean">
+      <li>Simulated data: validate on real Isoko sales before acting.</li>
+      <li>Clusters show similarity, not causation; test promotions first.</li>
+      <li>Customers near a segment border can switch segment with small changes.</li>
+      <li>Only 7 numeric features; retrain regularly as customers change.</li>
+    </ul>
+  </div>
 </div>
 {% endblock %}
