@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: rukundo-unsupervised-models
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python train.py
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.3"

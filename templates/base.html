@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Unsupervised Learning Models{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1f2933; }
+    a { color: #0b5cad; }
+    .card { border: 1px solid #d9e2ec; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1.25rem; }
+    label { display: flex; flex-direction: column; font-size: .9rem; gap: .25rem; }
+    input { padding: .45rem; border: 1px solid #bcccdc; border-radius: 4px; font-size: 1rem; }
+    button { grid-column: 1 / -1; padding: .65rem; background: #0b5cad; color: white; border: 0; border-radius: 4px; font-size: 1rem; cursor: pointer; }
+    .result { background: #e8f4fd; border-color: #8bc3ef; }
+    .error { background: #fdecea; border-color: #f5a9a1; }
+    table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+    th, td { border-bottom: 1px solid #e4e7eb; padding: .35rem .5rem; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .note { color: #52606d; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  {% block content %}{% endblock %}
+  <p class="note">Models trained on simulated classroom datasets (Practical CAT, RP Kigali). Clusters describe similarity, not causation.</p>
+</body>
+</html>

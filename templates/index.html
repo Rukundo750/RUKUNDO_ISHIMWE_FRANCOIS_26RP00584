@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Unsupervised Learning Models</h1>
+<p>K-Means (k = 3) models trained in the two notebooks of this project. Pick one to assign a new record to a segment.</p>
+{% for key, title in titles.items() %}
+<div class="card">
+  <h2><a href="/{{ key }}">{{ title }}</a></h2>
+  <p>Trained on {{ metadata[key].rows }} rows · silhouette {{ metadata[key].silhouette }} · Davies-Bouldin {{ metadata[key].davies_bouldin }}</p>
+</div>
+{% endfor %}
+<div class="card">
+  <h2>JSON API</h2>
+  <pre>POST /api/predict/isoko
+{"Age": 30, "MonthlyIncome_RWF": 250000, "VisitsPerMonth": 5,
+ "AvgBasket_RWF": 11000, "MoMoPayment_Percent": 70,
+ "Distance_km": 3, "Membership_Months": 18}</pre>
+  <p class="note">Send one object or a list of objects. Missing fields are filled with the training median.</p>
+</div>
+{% endblock %}

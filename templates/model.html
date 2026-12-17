@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p><a href="/">&larr; All models</a></p>
+<h1>{{ title }}</h1>
+{% if model == "chuk" %}
+<p class="note">Synthetic data for operational planning only. Never use a cluster to decide diagnosis, urgency or treatment priority.</p>
+{% endif %}
+
+<div class="card">
+  <form method="post">
+    {% for f in meta.features %}
+    <label>{{ f.replace("_", " ") }}
+      <input type="number" step="any" name="{{ f }}" value="{{ values[f] }}">
+    </label>
+    {% endfor %}
+    <button type="submit">Find segment</button>
+  </form>
+</div>
+
+{% if error %}
+<div class="card error">{{ error }}</div>
+{% endif %}
+{% if result %}
+<div class="card result">
+  <h2>Cluster {{ result.cluster }}: {{ result.segment }}</h2>
+  <p><strong>Suggested action:</strong> {{ result.action }}</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Segment profiles (training means)</h2>
+  <table>
+    <tr><th>Feature</th>{% for c, info in meta.clusters.items() %}<th>Cluster {{ c }}<br><span class="note">{{ info.name }} ({{ info.size }})</span></th>{% endfor %}</tr>
+    {% for f in meta.features %}
+    <tr><td>{{ f }}</td>{% for c, info in meta.clusters.items() %}<td>{{ "{:,.1f}".format(info.profile[f]) }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

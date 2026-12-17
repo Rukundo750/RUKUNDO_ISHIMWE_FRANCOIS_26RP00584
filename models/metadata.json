@@ -1,0 +1,131 @@
+{
+  "isoko": {
+    "features": [
+      "Age",
+      "MonthlyIncome_RWF",
+      "VisitsPerMonth",
+      "AvgBasket_RWF",
+      "MoMoPayment_Percent",
+      "Distance_km",
+      "Membership_Months"
+    ],
+    "defaults": {
+      "Age": 39.0,
+      "MonthlyIncome_RWF": 285000.0,
+      "VisitsPerMonth": 5.0,
+      "AvgBasket_RWF": 8600.0,
+      "MoMoPayment_Percent": 63.0,
+      "Distance_km": 2.7,
+      "Membership_Months": 29.0
+    },
+    "rows": 305,
+    "silhouette": 0.554,
+    "davies_bouldin": 0.679,
+    "clusters": {
+      "0": {
+        "name": "Frequent nearby low-spend customers",
+        "action": "Use basket-building promotions (bundles, add-on discounts) to raise spend per visit.",
+        "size": 60,
+        "profile": {
+          "Age": 50.7,
+          "MonthlyIncome_RWF": 224661.0,
+          "VisitsPerMonth": 15.8,
+          "AvgBasket_RWF": 6176.7,
+          "MoMoPayment_Percent": 22.8,
+          "Distance_km": 1.0,
+          "Membership_Months": 51.6
+        }
+      },
+      "1": {
+        "name": "Younger moderate-spend customers with shorter membership",
+        "action": "Target retention with MoMo-linked offers and early-membership rewards.",
+        "size": 179,
+        "profile": {
+          "Age": 29.9,
+          "MonthlyIncome_RWF": 241005.7,
+          "VisitsPerMonth": 4.9,
+          "AvgBasket_RWF": 10943.6,
+          "MoMoPayment_Percent": 68.0,
+          "Distance_km": 2.8,
+          "Membership_Months": 18.4
+        }
+      },
+      "2": {
+        "name": "Higher-income, high-basket customers",
+        "action": "Offer premium ranges and loyalty rewards that make the longer trip worthwhile.",
+        "size": 66,
+        "profile": {
+          "Age": 45.6,
+          "MonthlyIncome_RWF": 937984.1,
+          "VisitsPerMonth": 5.2,
+          "AvgBasket_RWF": 52525.8,
+          "MoMoPayment_Percent": 68.4,
+          "Distance_km": 6.5,
+          "Membership_Months": 36.1
+        }
+      }
+    }
+  },
+  "chuk": {
+    "features": [
+      "Age_years",
+      "Triage_wait_minutes",
+      "Consultation_minutes",
+      "Lab_tests_count",
+      "Followup_visits_90d",
+      "Pharmacy_items_count"
+    ],
+    "defaults": {
+      "Age_years": 42.0,
+      "Triage_wait_minutes": 48.5,
+      "Consultation_minutes": 22.0,
+      "Lab_tests_count": 2.0,
+      "Followup_visits_90d": 2.0,
+      "Pharmacy_items_count": 4.0
+    },
+    "rows": 240,
+    "silhouette": 0.578,
+    "davies_bouldin": 0.68,
+    "clusters": {
+      "0": {
+        "name": "Repeat follow-up encounters",
+        "action": "Review appointment coordination and grouped follow-up scheduling, decided by care teams.",
+        "size": 39,
+        "profile": {
+          "Age_years": 47.6,
+          "Triage_wait_minutes": 56.3,
+          "Consultation_minutes": 22.5,
+          "Lab_tests_count": 1.9,
+          "Followup_visits_90d": 7.2,
+          "Pharmacy_items_count": 3.9
+        }
+      },
+      "1": {
+        "name": "Short, lower-resource encounters",
+        "action": "Maintain an efficient standard pathway and monitor waiting time.",
+        "size": 108,
+        "profile": {
+          "Age_years": 28.9,
+          "Triage_wait_minutes": 22.5,
+          "Consultation_minutes": 14.8,
+          "Lab_tests_count": 1.0,
+          "Followup_visits_90d": 0.9,
+          "Pharmacy_items_count": 2.1
+        }
+      },
+      "2": {
+        "name": "Longer, investigation-intensive encounters",
+        "action": "Review diagnostic workflow, laboratory turnaround and pharmacy coordination.",
+        "size": 93,
+        "profile": {
+          "Age_years": 65.2,
+          "Triage_wait_minutes": 105.4,
+          "Consultation_minutes": 46.4,
+          "Lab_tests_count": 5.0,
+          "Followup_visits_90d": 2.8,
+          "Pharmacy_items_count": 7.1
+        }
+      }
+    }
+  }
+}
